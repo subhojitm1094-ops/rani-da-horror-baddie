@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Rani Da Horror Baddie</string>
+    <string name="title_activity_main">Rani Da Horror Baddie</string>
+    <string name="package_name">com.antigem.ranidahorrorbaddie</string>
+    <string name="custom_url_scheme">com.antigem.ranidahorrorbaddie</string>
+</resources>

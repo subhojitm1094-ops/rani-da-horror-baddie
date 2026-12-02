@@ -1,0 +1,6 @@
+nodeLinker: hoisted
+packageImportMethod: copy
+strictDepBuilds: false
+overrides:
+  rollup: npm:@rollup/wasm-node@^4.35.0
+  esbuild: npm:esbuild-wasm@^0.25.12

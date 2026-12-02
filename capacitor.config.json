@@ -1,0 +1,12 @@
+{
+  "appId": "com.antigem.ranidahorrorbaddie",
+  "appName": "Rani Da Horror Baddie",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#06080b"
+  }
+}

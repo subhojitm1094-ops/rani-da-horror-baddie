@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#06080b" />
+  <title>Rani Da Horror Baddie</title>
+  <script type="module" crossorigin src="./assets/index-DfdfoJAf.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Cuc8FweQ.css">
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Damage & Rani proximity horror vignette -->
+    <div id="horror-vignette"></div>
+    <div id="damage-flash"></div>
+
+    <!-- Minimal PUBG / Free Fire Style HUD (Hidden until game starts) -->
+    <div id="hud" class="hidden">
+      <!-- Top compact status bar -->
+      <div class="top-bar">
+        <div class="day-pill">
+          <span id="hud-day">DAY 1/7</span>
+          <span class="dot">•</span>
+          <span id="hud-phase" class="phase-day">DAY</span>
+          <span id="hud-clock">07:00</span>
+        </div>
+
+        <div class="vitals-group">
+          <div class="vital-row" title="Health">
+            <span class="vital-icon">♥</span>
+            <div class="bar-track"><div id="bar-hp" class="bar-fill hp"></div></div>
+          </div>
+          <div class="vital-row" title="Stamina">
+            <span class="vital-icon">⚡</span>
+            <div class="bar-track"><div id="bar-stamina" class="bar-fill stamina"></div></div>
+          </div>
+          <div class="vital-row" title="Hunger">
+            <span class="vital-icon">🍖</span>
+            <div class="bar-track"><div id="bar-hunger" class="bar-fill hunger"></div></div>
+          </div>
+          <div class="vital-row" title="Bonfire">
+            <span class="vital-icon">🔥</span>
+            <div class="bar-track"><div id="bar-fire" class="bar-fill fire"></div></div>
+          </div>
+        </div>
+
+        <div class="top-right-mini">
+          <span id="hud-bag" class="bag-chip" title="Supplies">🪵0 🍄0 ✚0 💧0</span>
+          <button id="btn-pause" class="mini-icon-btn" type="button" aria-label="Pause">❚❚</button>
+        </div>
+      </div>
+
+      <!-- Subtle crosshair -->
+      <div id="crosshair"></div>
+
+      <!-- Transient toast alert (only shown briefly for key events) -->
+      <div id="toast-msg" class="toast hidden"></div>
+
+      <!-- Left Touch Movement Joystick Zone -->
+      <div id="move-zone">
+        <div id="joystick-base" class="joystick-base hidden">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Right Touch Look Zone -->
+      <div id="look-zone"></div>
+
+      <!-- PUBG / Free Fire Context-Sensitive Action Cluster (Bottom Right) -->
+      <div id="action-cluster">
+        <!-- Context-only buttons: stay hidden unless relevant -->
+        <button id="btn-pickup" class="ctx-btn pickup hidden" type="button">
+          <span class="ctx-icon">✋</span>
+          <span id="btn-pickup-label" class="ctx-text">PICKUP</span>
+        </button>
+
+        <button id="btn-stoke" class="ctx-btn stoke hidden" type="button">
+          <span class="ctx-icon">🔥</span>
+          <span class="ctx-text">STOKE FIRE</span>
+        </button>
+
+        <button id="btn-medkit" class="ctx-btn heal hidden" type="button">
+          <span class="ctx-icon">✚</span>
+          <span id="btn-medkit-label" class="ctx-text">MEDKIT</span>
+        </button>
+
+        <button id="btn-eat" class="ctx-btn food hidden" type="button">
+          <span class="ctx-icon">🍄</span>
+          <span id="btn-eat-label" class="ctx-text">EAT</span>
+        </button>
+
+        <button id="btn-drink" class="ctx-btn water hidden" type="button">
+          <span class="ctx-icon">💧</span>
+          <span id="btn-drink-label" class="ctx-text">DRINK</span>
+        </button>
+
+        <!-- Essential survival utility row -->
+        <div class="utility-row">
+          <button id="btn-radio" class="util-btn" type="button" title="Toggle Radio">
+            <span>📻</span>
+            <small id="radio-state">OFF</small>
+          </button>
+          <button id="btn-flashlight" class="util-btn hidden" type="button" title="Toggle Flashlight">
+            <span>🔦</span>
+            <small id="torch-state">OFF</small>
+          </button>
+          <button id="btn-sprint" class="util-btn" type="button" title="Sprint">
+            <span>🏃</span>
+            <small>RUN</small>
+          </button>
+          <button id="btn-jump" class="util-btn" type="button" title="Jump">
+            <span>⬆</span>
+            <small>JUMP</small>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start / Title Screen -->
+    <div id="screen-start" class="overlay-screen">
+      <div class="panel">
+        <div class="badge">7-DAY JUNGLE SURVIVAL HORROR</div>
+        <h1>RANI DA<br />HORROR BADDIE</h1>
+        <p class="subtitle">
+          Explore the misty mountain jungle by day. Gather wood, mushrooms, water &amp; medkits.
+          Keep your bonfire alive after sunset—when the anklets jingle, Rani is hunting.
+        </p>
+
+        <div class="quality-row">
+          <label for="quality-select">Performance Mode</label>
+          <select id="quality-select">
+            <option value="eco" selected>2GB RAM Eco (Max FPS)</option>
+            <option value="balanced">Balanced</option>
+          </select>
+        </div>
+
+        <button id="btn-start" class="primary-btn" type="button">ENTER JUNGLE</button>
+        <div id="load-status" class="load-status">Tap to unlock 3D world &amp; horror audio</div>
+
+        <div class="controls-mini">
+          Mobile: Left drag move • Right drag look • Context buttons pop up near loot/fire<br />
+          Desktop: Click scene for mouse look • WASD Move • Shift Sprint • E Pickup/Stoke • F Torch • R Radio
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause / End Screen -->
+    <div id="screen-end" class="overlay-screen hidden">
+      <div class="panel">
+        <div id="end-badge" class="badge">GAME OVER</div>
+        <h2 id="end-title">CAUGHT BY RANI</h2>
+        <p id="end-desc" class="subtitle">You survived 1 day in the cursed mountains.</p>
+        <div class="end-actions">
+          <button id="btn-resume" class="primary-btn hidden" type="button">RESUME</button>
+          <button id="btn-restart" class="primary-btn" type="button">PLAY AGAIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
