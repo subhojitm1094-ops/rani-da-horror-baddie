@@ -45,7 +45,7 @@ export class RaniAI {
   async init() {
     const entry = await this.assets.loadModel('rani', './assets/models/rani.glb', {
       targetHeight: 1.88,
-      timeoutMs: 14000,
+      timeoutMs: 30000,
       fallbackFn: () => this.assets.createRaniFallback(),
     });
 

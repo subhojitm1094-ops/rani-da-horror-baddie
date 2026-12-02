@@ -16,7 +16,7 @@ export class AssetManager {
   /**
    * Load a GLB template once and cache it, or return a procedural fallback.
    */
-  async loadModel(key, url, { targetHeight = null, targetWidth = null, timeoutMs = 12000, fallbackFn } = {}) {
+  async loadModel(key, url, { targetHeight = null, targetWidth = null, timeoutMs = 30000, fallbackFn } = {}) {
     if (this.cache.has(key)) {
       return this.cache.get(key);
     }
@@ -81,36 +81,14 @@ export class AssetManager {
   }
 
   /**
-   * Prevent expensive double-pass transmission shaders and ensure frustum culling.
+   * Enable full PBR shadows and frustum culling without downgrading physical materials.
    */
   _tuneForMobile(root) {
     root.traverse((obj) => {
       if (!obj.isMesh) return;
       obj.frustumCulled = true;
-      obj.castShadow = false;
-      obj.receiveShadow = false;
-
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      const replaced = mats.map((m) => {
-        if (!m) return m;
-        // KHR_materials_transmission triggers an extra scene render pass per frame in Three.js!
-        if (m.isMeshPhysicalMaterial && (m.transmission > 0 || m.clearcoat > 0)) {
-          const std = new THREE.MeshStandardMaterial({
-            color: m.color ? m.color.clone() : new THREE.Color(0x99aabb),
-            map: m.map || null,
-            normalMap: m.normalMap || null,
-            roughness: Math.max(0.35, m.roughness ?? 0.6),
-            metalness: m.metalness ?? 0.1,
-            transparent: m.transmission > 0.2 ? true : m.transparent,
-            opacity: m.transmission > 0.2 ? 0.55 : m.opacity,
-            side: m.side,
-          });
-          m.dispose();
-          return std;
-        }
-        return m;
-      });
-      obj.material = Array.isArray(obj.material) ? replaced : replaced[0];
+      obj.castShadow = true;
+      obj.receiveShadow = true;
     });
   }
 

@@ -53,39 +53,52 @@ export class SurvivalGame {
     this.nearestLoot = null;
     this.nearBonfire = false;
 
-    // Three.js core setup
+    // Three.js core setup (full native fidelity)
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: false,
+      antialias: true,
       powerPreference: 'high-performance',
-      precision: 'mediump',
+      precision: 'highp',
     });
-    const maxDpr = this.qualityMode === 'eco' ? 1.0 : 1.25;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    this.renderer.setPixelRatio(window.devicePixelRatio || 1);
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
-    this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x8bb2c8);
-    this.scene.fog = new THREE.FogExp2(0x8bb2c8, 0.011);
+    this.scene.fog = new THREE.FogExp2(0x8bb2c8, 0.01);
 
-    this.camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.15, 165);
+    this.camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.15, 240);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
 
-    // Lightweight Lights
+    // Full PBR Lights & Directional Sun/Moon Shadows
     this.hemiLight = new THREE.HemisphereLight(0xcbe8ff, 0x2c3b24, 1.0);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff1d6, 1.4);
+    this.sunLight = new THREE.DirectionalLight(0xfff1d6, 1.45);
     this.sunLight.position.set(35, 60, 20);
+    this.sunLight.castShadow = true;
+    const shadowRes = this.qualityMode === 'high' ? 1024 : 2048;
+    this.sunLight.shadow.mapSize.set(shadowRes, shadowRes);
+    this.sunLight.shadow.camera.near = 5;
+    this.sunLight.shadow.camera.far = 180;
+    this.sunLight.shadow.camera.left = -70;
+    this.sunLight.shadow.camera.right = 70;
+    this.sunLight.shadow.camera.top = 70;
+    this.sunLight.shadow.camera.bottom = -70;
+    this.sunLight.shadow.bias = -0.0005;
     this.scene.add(this.sunLight);
 
     // Player Flashlight (attached to camera)
-    this.torchLight = new THREE.SpotLight(0xfff6e0, 0, 38, Math.PI / 5.5, 0.45, 1.3);
+    this.torchLight = new THREE.SpotLight(0xfff6e0, 0, 42, Math.PI / 5.2, 0.45, 1.3);
     this.torchLight.position.set(0.18, -0.16, -0.2);
+    this.torchLight.castShadow = true;
+    this.torchLight.shadow.mapSize.set(1024, 1024);
+    this.torchLight.shadow.bias = -0.0005;
     this.torchTarget = new THREE.Object3D();
     this.torchTarget.position.set(0, -0.1, -12);
     this.camera.add(this.torchLight);

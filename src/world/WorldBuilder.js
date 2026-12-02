@@ -66,11 +66,12 @@ export class WorldBuilder {
     ] = await Promise.all([
       this.assets.loadModel('landscape', './assets/models/landscape.glb', {
         targetWidth: 260,
-        timeoutMs: 14000,
+        timeoutMs: 30000,
         fallbackFn: () => new THREE.Group(),
       }),
       this.assets.loadModel('birch_tree', './assets/models/birch_tree.glb', {
         targetHeight: 9.2,
+        timeoutMs: 30000,
         fallbackFn: () => this.assets.createTreeFallback(false),
       }),
       this.assets.loadModel('palm_tree', './assets/models/tropical_palm_tree.glb', {
@@ -167,7 +168,7 @@ export class WorldBuilder {
 
   _buildProceduralGround() {
     const size = 230;
-    const segs = 64;
+    const segs = 128;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
@@ -207,7 +208,7 @@ export class WorldBuilder {
       metalness: 0.02,
     });
     const ground = new THREE.Mesh(geo, mat);
-    ground.receiveShadow = false;
+    ground.receiveShadow = true;
     ground.frustumCulled = false;
     this.worldGroup.add(ground);
   }
@@ -230,8 +231,11 @@ export class WorldBuilder {
       this.flames.push(f);
     }
 
-    this.bonfireLight = new THREE.PointLight(0xff7b29, 3.2, 26, 1.4);
+    this.bonfireLight = new THREE.PointLight(0xff7b29, 3.6, 28, 1.4);
     this.bonfireLight.position.set(0, 1.35, 0);
+    this.bonfireLight.castShadow = true;
+    this.bonfireLight.shadow.mapSize.set(512, 512);
+    this.bonfireLight.shadow.bias = -0.002;
     this.worldGroup.add(this.bonfireLight);
   }
 

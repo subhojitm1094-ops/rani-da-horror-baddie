@@ -32393,7 +32393,7 @@ class AssetManager {
   /**
    * Load a GLB template once and cache it, or return a procedural fallback.
    */
-  async loadModel(key, url, { targetHeight = null, targetWidth = null, timeoutMs = 12e3, fallbackFn } = {}) {
+  async loadModel(key, url, { targetHeight = null, targetWidth = null, timeoutMs = 3e4, fallbackFn } = {}) {
     if (this.cache.has(key)) {
       return this.cache.get(key);
     }
@@ -32451,34 +32451,14 @@ class AssetManager {
     });
   }
   /**
-   * Prevent expensive double-pass transmission shaders and ensure frustum culling.
+   * Enable full PBR shadows and frustum culling without downgrading physical materials.
    */
   _tuneForMobile(root) {
     root.traverse((obj) => {
       if (!obj.isMesh) return;
       obj.frustumCulled = true;
-      obj.castShadow = false;
-      obj.receiveShadow = false;
-      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      const replaced = mats.map((m) => {
-        if (!m) return m;
-        if (m.isMeshPhysicalMaterial && (m.transmission > 0 || m.clearcoat > 0)) {
-          const std = new MeshStandardMaterial({
-            color: m.color ? m.color.clone() : new Color(10070715),
-            map: m.map || null,
-            normalMap: m.normalMap || null,
-            roughness: Math.max(0.35, m.roughness ?? 0.6),
-            metalness: m.metalness ?? 0.1,
-            transparent: m.transmission > 0.2 ? true : m.transparent,
-            opacity: m.transmission > 0.2 ? 0.55 : m.opacity,
-            side: m.side
-          });
-          m.dispose();
-          return std;
-        }
-        return m;
-      });
-      obj.material = Array.isArray(obj.material) ? replaced : replaced[0];
+      obj.castShadow = true;
+      obj.receiveShadow = true;
     });
   }
   _normalizeScaleAndGround(root, targetHeight, targetWidth) {
@@ -32901,11 +32881,12 @@ class WorldBuilder {
     ] = await Promise.all([
       this.assets.loadModel("landscape", "./assets/models/landscape.glb", {
         targetWidth: 260,
-        timeoutMs: 14e3,
+        timeoutMs: 3e4,
         fallbackFn: () => new Group()
       }),
       this.assets.loadModel("birch_tree", "./assets/models/birch_tree.glb", {
         targetHeight: 9.2,
+        timeoutMs: 3e4,
         fallbackFn: () => this.assets.createTreeFallback(false)
       }),
       this.assets.loadModel("palm_tree", "./assets/models/tropical_palm_tree.glb", {
@@ -32982,7 +32963,7 @@ class WorldBuilder {
   }
   _buildProceduralGround() {
     const size = 230;
-    const segs = 64;
+    const segs = 128;
     const geo = new PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
@@ -33014,7 +32995,7 @@ class WorldBuilder {
       metalness: 0.02
     });
     const ground = new Mesh(geo, mat);
-    ground.receiveShadow = false;
+    ground.receiveShadow = true;
     ground.frustumCulled = false;
     this.worldGroup.add(ground);
   }
@@ -33032,8 +33013,11 @@ class WorldBuilder {
       this.bonfireGroup.add(f);
       this.flames.push(f);
     }
-    this.bonfireLight = new PointLight(16743209, 3.2, 26, 1.4);
+    this.bonfireLight = new PointLight(16743209, 3.6, 28, 1.4);
     this.bonfireLight.position.set(0, 1.35, 0);
+    this.bonfireLight.castShadow = true;
+    this.bonfireLight.shadow.mapSize.set(512, 512);
+    this.bonfireLight.shadow.bias = -2e-3;
     this.worldGroup.add(this.bonfireLight);
   }
   _scatterLoot(rand, { medkitEntry, fuelEntry, bottleEntry }) {
@@ -33182,7 +33166,7 @@ class RaniAI {
   async init() {
     const entry = await this.assets.loadModel("rani", "./assets/models/rani.glb", {
       targetHeight: 1.88,
-      timeoutMs: 14e3,
+      timeoutMs: 3e4,
       fallbackFn: () => this.assets.createRaniFallback()
     });
     this.modelRoot = this.assets.cloneTemplate(entry);
@@ -33391,29 +33375,42 @@ class SurvivalGame {
     this.nearBonfire = false;
     this.renderer = new WebGLRenderer({
       canvas: this.canvas,
-      antialias: false,
+      antialias: true,
       powerPreference: "high-performance",
-      precision: "mediump"
+      precision: "highp"
     });
-    const maxDpr = this.qualityMode === "eco" ? 1 : 1.25;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    this.renderer.setPixelRatio(window.devicePixelRatio || 1);
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
-    this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.scene = new Scene();
     this.scene.background = new Color(9155272);
-    this.scene.fog = new FogExp2(9155272, 0.011);
-    this.camera = new PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.15, 165);
+    this.scene.fog = new FogExp2(9155272, 0.01);
+    this.camera = new PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.15, 240);
     this.camera.rotation.order = "YXZ";
     this.scene.add(this.camera);
     this.hemiLight = new HemisphereLight(13363455, 2898724, 1);
     this.scene.add(this.hemiLight);
-    this.sunLight = new DirectionalLight(16773590, 1.4);
+    this.sunLight = new DirectionalLight(16773590, 1.45);
     this.sunLight.position.set(35, 60, 20);
+    this.sunLight.castShadow = true;
+    const shadowRes = this.qualityMode === "high" ? 1024 : 2048;
+    this.sunLight.shadow.mapSize.set(shadowRes, shadowRes);
+    this.sunLight.shadow.camera.near = 5;
+    this.sunLight.shadow.camera.far = 180;
+    this.sunLight.shadow.camera.left = -70;
+    this.sunLight.shadow.camera.right = 70;
+    this.sunLight.shadow.camera.top = 70;
+    this.sunLight.shadow.camera.bottom = -70;
+    this.sunLight.shadow.bias = -5e-4;
     this.scene.add(this.sunLight);
-    this.torchLight = new SpotLight(16774880, 0, 38, Math.PI / 5.5, 0.45, 1.3);
+    this.torchLight = new SpotLight(16774880, 0, 42, Math.PI / 5.2, 0.45, 1.3);
     this.torchLight.position.set(0.18, -0.16, -0.2);
+    this.torchLight.castShadow = true;
+    this.torchLight.shadow.mapSize.set(1024, 1024);
+    this.torchLight.shadow.bias = -5e-4;
     this.torchTarget = new Object3D();
     this.torchTarget.position.set(0, -0.1, -12);
     this.camera.add(this.torchLight);
@@ -33976,8 +33973,8 @@ async function launchGame() {
   ui.vignette.style.opacity = "0";
   ui.damageFlash.style.opacity = "0";
   ui.btnStart.disabled = true;
-  ui.loadStatus.textContent = "Loading optimized 3D assets...";
-  const quality = ui.qualitySelect.value || "eco";
+  ui.loadStatus.textContent = "Loading full-detail 3D world & audio...";
+  const quality = ui.qualitySelect.value || "ultra";
   const game = new SurvivalGame(ui.canvas, ui, quality);
   activeGame = game;
   await game.init((msg) => {

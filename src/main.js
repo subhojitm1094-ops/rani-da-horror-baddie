@@ -79,9 +79,9 @@ async function launchGame() {
   ui.damageFlash.style.opacity = '0';
 
   ui.btnStart.disabled = true;
-  ui.loadStatus.textContent = 'Loading optimized 3D assets...';
+  ui.loadStatus.textContent = 'Loading full-detail 3D world & audio...';
 
-  const quality = ui.qualitySelect.value || 'eco';
+  const quality = ui.qualitySelect.value || 'ultra';
   const game = new SurvivalGame(ui.canvas, ui, quality);
   activeGame = game;
 
